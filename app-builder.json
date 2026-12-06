@@ -17,10 +17,10 @@
     ],
     "icon": "assets/images/badeth_icon.png",
     "license": "MIT",
-    "source_repo": "https://github.com/chpo/xyrion-badeth",
+    "source_repo": "https://github.com/chpomob/badeth",
     "author": {
-      "github": "chpo",
-      "display_name": "chpo"
+      "github": "chpomob",
+      "display_name": "chpomob"
     },
     "share_code": "BETH",
     "permissions": {

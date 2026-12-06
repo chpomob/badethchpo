@@ -156,3 +156,38 @@ tests/                # engine, frames, smoke L2 (sudo), smoke CVE
 ## Licence
 
 MIT (le template d'origine CardputerZero/M5Stack est aussi MIT).
+## Publication (et « pas d'avocats demain »)
+
+BadEth est sous **MIT**. La publication ne pose pas de problème si les points
+suivants sont respectés — l'inventaire complet est dans
+[`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md) :
+
+1. **Conserver `LICENSE` et `THIRD-PARTY-LICENSES.md`** dans le dépôt ET dans
+   le paquet (ils sont installés dans `/usr/share/doc/badeth/`).
+2. **Marques** : M5Stack/CardputerZero et les noms d'attaques (regreSSHion,
+   Citrix Bleed, PHP2Shell…) sont cités à titre descriptif — disclaimer inclus
+   dans THIRD-PARTY-LICENSES.md. Ne pas utiliser les logos M5Stack.
+3. **Ne rien ré-licencier à sa place** : LVGL/fmt (MIT), OpenSSL 3 (liée
+   dynamiquement, fournie par le runtime), polices Kenney (CC0) + Phosphor (MIT).
+4. **Aucune donnée collectée** : pas de télémétrie, rien à déclarer en RGPD.
+
+### Publier sur l'AppStore CardputerZero
+
+```bash
+# 1. le dépôt doit être PUBLIC sur GitHub (czdev s'en sert comme source)
+git remote add origin git@github.com:<votre-compte>/badeth.git && git push -u origin main
+
+# 2. outil officiel M5Stack
+git clone https://github.com/CardputerZero/CardputerZero-AppBuilder
+cd CardputerZero-AppBuilder && ./czdev login   # OAuth GitHub (une fois)
+
+# 3. vérifier/modifier app-builder.json : author.github, source_repo,
+#    share_code (4 caractères, unique dans le store)
+
+# 4. publier (valide le .deb puis ouvre une PR vers CardputerZero/packages)
+./czdev publish --deb /chemin/vers/BadEth_1.1.0_rev1_arm64.deb
+```
+
+Le nom de paquet (`badeth`) est attribué au **premier publicant** : publier tôt
+protège le nom. Installation côté utilisateur : `sudo dpkg -i` du `.deb`, ou
+depuis l'AppStore une fois la PR mergée.
