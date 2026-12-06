@@ -1,6 +1,6 @@
-# BadEth — BadUSB sur Ethernet pour CardputerZero
+# BadEthChpo — BadUSB sur Ethernet pour CardputerZero
 
-BadEth est un implant Ethernet, à l'image d'un BadUSB mais sur le réseau.
+BadEthChpo est un implant Ethernet, à l'image d'un BadUSB mais sur le réseau.
 On branche le câble RJ45 du **M5Stack CardputerZero** et l'attaque choisie
 se déploie automatiquement. On peut aussi choisir l'attaque au clavier,
 l'arrêter, et suivre son statut et ses logs en direct sur l'écran.
@@ -11,7 +11,7 @@ installable sur le CardputerZero (Linux, Raspberry Pi CM0).
 
 ## Positionnement : audit white hat, pas arsenique
 
-BadEth est présenté et utilisé comme un **outil d'audit réseau** :
+BadEthChpo est présenté et utilisé comme un **outil d'audit réseau** :
 on le branche sur un segment qu'on possède ou qu'on est autorisé à
 auditer, et il pose des diagnostics — est-ce que mon DHCP distribue bien
 *ma* passerelle ? est-ce que mon firewall filtre vraiment ? est-ce que mes
@@ -21,7 +21,7 @@ serveurs web sont à jour ?
   apprentis sécurité. Le vocabulaire « attaque » désigne des *techniques
   d'audit standard* (DHCP rogue, ARP spoof, etc.), pas une intention de
   casser.
-- **Périmètre** : BadEth n'agit que sur le segment où il est branché.
+- **Périmètre** : BadEthChpo n'agit que sur le segment où il est branché.
   Règle : auditez ce qui vous appartient ou ce que vous êtes autorisé à
   auditer. Voir [`DISCLAIMER.md`](DISCLAIMER.md) (EN/FR) pour la
   positionnement complète, la provenance des exploits et la
@@ -35,7 +35,7 @@ serveurs web sont à jour ?
 
 ```bash
 # depuis le CardputerZero (ou via scp + ssh)
-sudo dpkg -i BadEth_1.1.0_rev1_arm64.deb
+sudo dpkg -i BadEthChpo_1.1.0_rev1_arm64.deb
 sudo systemctl enable --now badeth
 ```
 
@@ -110,7 +110,7 @@ les hôtes qui répondent, et journalise son verdict.
 | `combo-full-chain` | rogue DHCP+DNS (positionnement, arrière-plan) + les 6 probes CVE en séquence + ipv6-conntrack en continu | positionner → détecter → exploiter en une seule attaque. L'in-the-wild confirme ce schéma : PHP2Shell + Fragnesia enchaînés pour rooter un firewall (oct. 2026) |
 
 Note : la faille UEFI de 18 ans découverte par Google+Anthropic (déc. 2026,
-bypass Secure Boot) est firmware, pas réseau — hors périmètre BadEth.
+bypass Secure Boot) est firmware, pas réseau — hors périmètre BadEthChpo.
 
 Pas d'attaque poubelle : chaque module déclare ses prérequis
 (`AttackInfo::requires`) et son verdict est conditionné à une détection
@@ -126,7 +126,7 @@ python3 -m venv .tools-venv && .tools-venv/bin/pip install cmake ninja
 # https://toolchains.bootlin.com/downloads/releases/toolchains/aarch64/tarballs/
 export PATH=$HOME/xyrion/tools/aarch64--glibc--stable-2026.08-1/bin:$HOME/xyrion/.tools-venv/bin:$PATH
 
-cmake --workflow --preset cp0-cross-package   # -> dist/BadEth_1.0.0_rev1_arm64.deb
+cmake --workflow --preset cp0-cross-package   # -> dist/BadEthChpo_1.1.0_rev1_arm64.deb
 ```
 
 Le sysroot BSP (sdk_bsp v0.0.4) est téléchargé automatiquement par le
@@ -177,12 +177,12 @@ tests/                # engine, frames, smoke L2 (sudo), smoke CVE
 
 ## Publication (et « pas d'avocats demain »)
 
-BadEth est sous **WTFPL v2** (les portions template M5Stack gardent leur notice MIT, reproduite dans THIRD-PARTY-LICENSES.md). La publication ne pose pas de problème si les points
+BadEthChpo est sous **WTFPL v2** (les portions template M5Stack gardent leur notice MIT, reproduite dans THIRD-PARTY-LICENSES.md). La publication ne pose pas de problème si les points
 suivants sont respectés — l'inventaire complet est dans
 [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md) :
 
 1. **Conserver `LICENSE` et `THIRD-PARTY-LICENSES.md`** dans le dépôt ET dans
-   le paquet (ils sont installés dans `/usr/share/doc/badeth/`).
+   le paquet (ils sont installés dans `/usr/share/doc/badethchpo/`).
 2. **Marques** : M5Stack/CardputerZero et les noms d'attaques (regreSSHion,
    Citrix Bleed, PHP2Shell…) sont cités à titre descriptif — disclaimer inclus
    dans THIRD-PARTY-LICENSES.md. Ne pas utiliser les logos M5Stack.
@@ -204,10 +204,10 @@ cd CardputerZero-AppBuilder && ./czdev login   # OAuth GitHub (une fois)
 #    share_code (4 caractères, unique dans le store)
 
 # 4. publier (valide le .deb puis ouvre une PR vers CardputerZero/packages)
-./czdev publish --deb /chemin/vers/BadEth_1.1.0_rev1_arm64.deb
+./czdev publish --deb /chemin/vers/BadEthChpo_1.1.0_rev1_arm64.deb
 ```
 
-Le nom de paquet (`badeth`) est attribué au **premier publicant** : publier tôt
+Le nom de paquet (`badethchpo`) est attribué au **premier publicant** : publier tôt
 protège le nom. Installation côté utilisateur : `sudo dpkg -i` du `.deb`, ou
 depuis l'AppStore une fois la PR mergée.
 

@@ -1,6 +1,6 @@
 {
-  "app_name": "BadEth",
-  "package_name": "badeth",
+  "app_name": "BadEthChpo",
+  "package_name": "badethchpo",
   "version": "1.1.0",
   "description": "BadUSB over Ethernet for CardputerZero: plug the RJ45 cable, pick an attack, it deploys automatically.",
   "store": {
@@ -11,18 +11,18 @@
       "Developer"
     ],
     "screenshots": [
-      "assets/images/badeth_menu.png",
-      "assets/images/badeth_detail.png",
-      "assets/images/badeth_result.png"
+      "assets/images/badethchpo_menu.png",
+      "assets/images/badethchpo_detail.png",
+      "assets/images/badethchpo_result.png"
     ],
-    "icon": "assets/images/badeth_icon.png",
+    "icon": "assets/images/badethchpo_icon.png",
     "license": "WTFPL",
-    "source_repo": "https://github.com/chpomob/badeth",
+    "source_repo": "https://github.com/chpomob/badethchpo",
     "author": {
       "github": "chpomob",
       "display_name": "chpomob"
     },
-    "share_code": "BETH",
+    "share_code": "BCHP",
     "permissions": {
       "camera": false,
       "microphone": false,

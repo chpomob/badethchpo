@@ -154,13 +154,13 @@ std::string writable_config_path() {
     if (const char* xdg_config_home = std::getenv("XDG_CONFIG_HOME")) {
         const std::filesystem::path root(xdg_config_home);
         if (!root.empty() && root.is_absolute()) {
-            return (root / "badeth" / "badeth.conf").string();
+            return (root / "badethchpo" / "badethchpo.conf").string();
         }
     }
     if (const char* home = std::getenv("HOME")) {
         const std::filesystem::path root(home);
         if (!root.empty() && root.is_absolute()) {
-            return (root / ".config" / "badeth" / "badeth.conf").string();
+            return (root / ".config" / "badethchpo" / "badethchpo.conf").string();
         }
     }
     return APP_CONFIG_FILE;

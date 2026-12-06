@@ -1,6 +1,6 @@
 # Third-party licenses & attributions
 
-BadEth est distribué sous licence **WTFPL v2** (voir `LICENSE`). Les portions
+BadEthChpo est distribué sous licence **WTFPL v2** (voir `LICENSE`). Les portions
 dérivées du template M5Stack restent sous leur notice MIT d'origine, reproduite
 ci-dessous. Ce fichier inventorie
 tous les éléments tiers inclus ou liés, afin que la publication (dépôt Git,
@@ -8,7 +8,7 @@ tous les éléments tiers inclus ou liés, afin que la publication (dépôt Git,
 
 ## Code
 
-| Composant | Licence | Usage dans BadEth |
+| Composant | Licence | Usage dans BadEthChpo |
 |-----------|---------|-------------------|
 | [CardputerZero Template](https://github.com/CardputerZero/Template) (M5Stack CardputerZero Community) | MIT (notice ci-dessous) | Squelette de l'application : structure MVVM/LVGL, CMake, toolchain, packaging. |
 
@@ -45,14 +45,14 @@ tous les éléments tiers inclus ou liés, afin que la publication (dépôt Git,
 | Kenney — Input Prompts | CC0 1.0 (domaine public) | `assets/fonts/kenney_input_keyboard_and_mouse.ttf`, `kenny_keyboard_extra.ttf` |
 | Phosphor Icons | MIT | `assets/fonts/Phosphor-Fill.ttf` |
 | Coquille simulatrice (`cp0-light.png`, `cp0-dark.png`) | MIT (template M5Stack) | `assets/images/` — utilisées par le seul simulatrice desktop, exclues du `.deb` device |
-| Icône BadEth, captures d'écran | Création propre (dérivée du template MIT) | `assets/images/badeth_icon.png`, `badeth_menu.png`, `badeth_detail.png`, `badeth_result.png` |
+| Icône BadEthChpo, captures d'écran | Création propre (dérivée du template MIT) | `assets/images/badethchpo_icon.png`, `badethchpo_menu.png`, `badethchpo_detail.png`, `badethchpo_result.png` |
 
 Le fichier `assets/fonts/LICENSE.txt` (installé dans le `.deb`) contient les
 notices complètes des polices.
 
 ## Marques citées (usage descriptif, non affiliation)
 
-BadEth cite les noms suivants à titre descriptif ; ils appartiennent à leurs
+BadEthChpo cite les noms suivants à titre descriptif ; ils appartiennent à leurs
 propriétaires respectifs :
 
 - **M5Stack**, **CardputerZero** (M5Stack) — plateforme cible.
@@ -62,7 +62,7 @@ propriétaires respectifs :
 - **PHP2Shell** (nom donné par la communauté/Wiz à CVE-2026-109618/109619), **PHP**.
 - **NGINX** (F5/NGINX), **Palo Alto Networks / PAN-OS / GlobalProtect**.
 - **Citrix**, **Palo Alto**, **NGINX** etc. ne sponsorisent pas ni n'approuvent
-  BadEth.
+  BadEthChpo.
 
 Les textes descriptifs des attaques (français) sont originaux ; les faits
 (CVE, plages de versions, mécanismes) sont des informations factuelles issues
@@ -70,14 +70,14 @@ des advisories NVD/vendors.
 
 ## Données & vie privée
 
-BadEth n'envoie aucune donnée hors du réseau local branché : pas de
+BadEthChpo n'envoie aucune donnée hors du réseau local branché : pas de
 télémétrie, pas de compte, pas de collecte. Les sondes CVE touchent uniquement
 les hôtes du /24 de l'interface Ethernet.
 
 ## Publication AppStore CardputerZero
 
 - Le paquet est publié via `czdev publish` (dépôt GitHub public requis).
-- Le nom de paquet (`badeth`) est attribué au premier publicant (modèle
+- Le nom de paquet (`badethchpo`) est attribué au premier publicant (modèle
   first-come, first-served) : publier tôt protège le nom.
 - `store.license` = `WTFPL` (SPDX valide), `store.share_code` doit être unique
   dans le store.

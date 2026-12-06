@@ -9,11 +9,11 @@
 namespace model {
 
 const char* BaseModel::app_title() const {
-    return "BadEth";
+    return "BadEthChpo";
 }
 
 const char* BaseModel::greeting() const {
-    return "BadEth";
+    return "BadEthChpo";
 }
 
 bool BaseModel::dark_mode() const {

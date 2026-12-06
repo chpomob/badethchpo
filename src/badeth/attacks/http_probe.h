@@ -233,7 +233,7 @@ inline HttpResponse http_request(const std::string& host,
 
     std::string request = method + " " + path + " HTTP/1.1\r\n" +
                           "Host: " + host_header + "\r\n" +
-                          "User-Agent: BadEth/1.0\r\n" +
+                          "User-Agent: BadEthChpo/1.1\r\n" +
                           "Connection: close\r\n";
     for (const auto& header : extra_headers) {
         request += header.first + ": " + header.second + "\r\n";
