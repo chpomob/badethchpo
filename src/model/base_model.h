@@ -9,8 +9,9 @@
 namespace model {
 
 enum class AppPage {
-    Apple  = 0,
-    Butter = 1,
+    Menu   = 0,
+    Detail = 1,
+    Result = 2,
 };
 
 class BaseModel {
@@ -24,11 +25,11 @@ public:
 
     AppPage current_page() const;
     void set_current_page(AppPage page);
-    void toggle_page();
+    void toggle_page(); // cycles Menu -> Detail -> Result -> Menu
 
 private:
     bool dark_mode_ = false;
-    AppPage current_page_ = AppPage::Apple;
+    AppPage current_page_ = AppPage::Menu;
 };
 
 } // namespace model

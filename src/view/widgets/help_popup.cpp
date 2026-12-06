@@ -21,18 +21,24 @@ struct HelpRow {
     const char* action;
 };
 
-constexpr std::array<HelpRow, 5> kAppleRows = {{
-    {"HOLD ESC / 4", "Exit"},
-    {"Z / C", "Pick attack"},
-    {"5", "Deploy / stop"},
-    {"6", "Light / dark"},
-    {"8", "Status + logs"},
+constexpr std::array<HelpRow, 5> kMenuRows = {{
+    {"Z / C", "Choisir une attaque"},
+    {"5", "Lancer / arreter"},
+    {"8", "Details de l'attaque"},
+    {"6", "Theme clair / sombre"},
+    {"MAINTENIR ESC", "Quitter"},
 }};
 
-constexpr std::array<HelpRow, 3> kButterRows = {{
-    {"ESC / 8", "Back to attacks"},
-    {"5", "Auto-deploy on/off"},
-    {"Z / C", "Pick attack"},
+constexpr std::array<HelpRow, 3> kDetailRows = {{
+    {"5", "Lancer cette attaque"},
+    {"8", "Voir le resultat"},
+    {"ESC", "Retour au menu"},
+}};
+
+constexpr std::array<HelpRow, 3> kResultRows = {{
+    {"A", "Auto-deploy on/off"},
+    {"8", "Retour au menu"},
+    {"ESC", "Retour au menu"},
 }};
 
 } // namespace
@@ -156,16 +162,33 @@ bool HelpPopup::visible() const {
 }
 
 void HelpPopup::update_rows(model::AppPage page) {
-    const bool butter = page == model::AppPage::Butter;
-    lv_label_set_text(page_badge_, butter ? "STATUT" : "ATTAQUES");
+    const auto* rows = kMenuRows.data();
+    std::size_t row_count = kMenuRows.size();
+    const char* badge = "ATTAQUES";
+    switch (page) {
+        case model::AppPage::Detail:
+            rows = kDetailRows.data();
+            row_count = kDetailRows.size();
+            badge = "DETAIL";
+            break;
+        case model::AppPage::Result:
+            rows = kResultRows.data();
+            row_count = kResultRows.size();
+            badge = "RESULTAT";
+            break;
+        case model::AppPage::Menu:
+        default:
+            break;
+    }
+    lv_label_set_text(page_badge_, badge);
     for (std::size_t i = 0; i < rows_.size(); ++i) {
-        const bool row_visible = butter ? i < kButterRows.size() : i < kAppleRows.size();
+        const bool row_visible = i < row_count;
         if (!row_visible) {
             lv_obj_add_flag(rows_[i].row, LV_OBJ_FLAG_HIDDEN);
             continue;
         }
         lv_obj_remove_flag(rows_[i].row, LV_OBJ_FLAG_HIDDEN);
-        const auto& row = butter ? kButterRows[i] : kAppleRows[i];
+        const auto& row = rows[i];
         lv_label_set_text(rows_[i].key, row.key);
         lv_label_set_text(rows_[i].action, row.action);
     }

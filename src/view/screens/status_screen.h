@@ -8,10 +8,11 @@
 
 namespace screen {
 
-class StatusScreen : public BaseScreen {
+// Result page: big colored status, attack recap, bilan, recent events.
+class ResultScreen : public BaseScreen {
 public:
-    StatusScreen(viewmodel::BaseViewModel& view_model, app::AssetManager& assets);
-    ~StatusScreen() override;
+    ResultScreen(viewmodel::BaseViewModel& view_model, app::AssetManager& assets);
+    ~ResultScreen() override;
 
 protected:
     void build_content(lv_obj_t* content) override;
@@ -20,10 +21,10 @@ private:
     static void refresh_timer_static_cb(lv_timer_t* timer);
     void refresh_cb(lv_timer_t* timer);
 
-    lv_obj_t* info_label_ = nullptr;
-    lv_obj_t* log_container_ = nullptr;
+    lv_obj_t* status_label_ = nullptr;
+    lv_obj_t* recap_label_ = nullptr;
+    lv_obj_t* events_label_ = nullptr;
     lv_timer_t* refresh_timer_ = nullptr;
-    size_t last_log_count_ = 0;
 };
 
 } // namespace screen

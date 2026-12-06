@@ -36,6 +36,8 @@ namespace {
 AttackInfo make_info(const char* id,
                      const char* name,
                      const char* description,
+                     const char* impact,
+                     const char* detail,
                      const char* cve,
                      AttackCategory category,
                      const char* requires,
@@ -44,6 +46,8 @@ AttackInfo make_info(const char* id,
     info.id = id;
     info.name = name;
     info.description = description;
+    info.impact = impact;
+    info.detail = detail;
     info.cve = cve;
     info.category = category;
     info.requires = requires;
@@ -513,9 +517,12 @@ public:
 
 const AttackInfo& nginx_h2_info() {
     static const AttackInfo info = make_info(
-        "nginx-h2", "NGINX HTTP/2 (AI-found)",
-        "Verdict version < 1.30.7 + trigger HTTP/2: flood WINDOW_UPDATE, "
-        "observe crash/GOAWAY du worker (CVE-2026-123007).",
+        "nginx-h2", "NGINX HTTP/2",
+        "On fait crasher les workers NGINX HTTP/2.",
+        "Preuve d'execution possible sur les serveurs web NGINX: le plantage du worker montre que notre requete atteint la memoire interne.",
+        "NGINX gere HTTP/2 avec des fenetres de flux. En inondant les WINDOW_UPDATE au-dela du seuil "
+        "2^31-1, on deborde le tampon: le worker meurt (reset ou GOAWAY). Faille trouvee par des IA en "
+        "90 minutes, CVSS 9.2. CVE-2026-123633/123007.",
         "CVE-2026-123633/123007", AttackCategory::Cve,
         "NGINX OSS < 1.30.7 avec HTTP/2 (h2c ou ALPN h2)", false);
     return info;
@@ -523,9 +530,12 @@ const AttackInfo& nginx_h2_info() {
 
 const AttackInfo& php2shell_info() {
     static const AttackInfo info = make_info(
-        "php2shell", "PHP2Shell (AI-found)",
-        "Verdict X-Powered-By PHP < 8.2.35/8.3.36/8.4.27/8.5.12 + POST stress. "
-        "Exploitee in the wild avant divulgation.",
+        "php2shell", "PHP2Shell",
+        "Detecte les serveurs PHP non patches (70% du web).",
+        "PHP non patche = execution de code possible. Cette faille a ete exploitee en secret AVANT meme l'annonce.",
+        "Deux bugs d'etat memoire dans PHP (longjmp OOM et pointeur perime) permettent la lecture/ecriture "
+        "de memoire arbitraire. Decouverte par IA, exploitee in the wild avant divulgation (oct. 2026). "
+        "On compare la version exposee par X-Powered-By aux versions corrigees.",
         "CVE-2026-109618/109619", AttackCategory::Cve,
         "serveurs PHP non patches (X-Powered-By expose la version)", false);
     return info;
@@ -533,19 +543,25 @@ const AttackInfo& php2shell_info() {
 
 const AttackInfo& ipv6_conntrack_info() {
     static const AttackInfo info = make_info(
-        "ipv6-conntrack", "IPv6 conntrack bypass",
-        "Paquets IPv6 fragmentes + 40 en-tetes HBH: conntrack enregistre le "
-        "mauvais flux, le firewall stateful laisse passer (bug de 21 ans).",
+        "ipv6-conntrack", "Passoirage firewall",
+        "On glisse a travers les firewalls stateful.",
+        "Le firewall croit filtrer un flux et en laisse passer un autre: notre vrai trafic passe inapercu.",
+        "Bug de 21 ans dans le suivi de connexions noyau (netfilter): un paquet IPv6 fragmente avec une "
+        "longue chaine d'en-tetes fait enregistrer un flux different de celui livre. Le firewall filtre "
+        "le fantome, notre paquet passe. CVE-2026-139281 (dec. 2026).",
         "CVE-2026-139281", AttackCategory::Cve,
-        "cibles Linux avec netfilter/conntrack; raw socket", false);
+        "cibles Linux avec netfilter/conntrack", false);
     return info;
 }
 
 const AttackInfo& combo_full_chain_info() {
     static const AttackInfo info = make_info(
-        "combo-full-chain", "Combo full chain",
-        "Positionnement rogue DHCP+DNS en arriere-plan puis tous les probes "
-        "CVE en sequence: positionner, detecter, exploiter.",
+        "combo-full-chain", "Chaine complet",
+        "Tout-en-un: positionner, detector, exploiter.",
+        "Une seule attaque qui enchaine toute la chaine: on installe le MITM puis on deploie tous les probes CVE.",
+        "1) Rogue DHCP+DNS en arriere-plan (positionnement). 2) Tous les probes CVE en sequence "
+        "(regreSSHion, Citrix x2, Palo Alto, NGINX, PHP). 3) Passoirage IPv6 en continu. "
+        "C'est ce que font les attaquants in the wild (chains PHP2Shell+Fragnesia, oct. 2026).",
         "chain", AttackCategory::Cve,
         "raw socket + reseau IP; voir prerequis de chaque sous-attaque", false);
     return info;

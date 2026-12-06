@@ -20,12 +20,14 @@ enum class AttackCategory {
 
 struct AttackInfo {
     const char* id;
-    const char* name;
-    const char* description;
-    const char* cve;        // "" when not CVE-based
+    const char* name;        // short display name
+    const char* description; // one-liner for lists
+    const char* impact;      // what the user gains, plain language
+    const char* detail;      // how it works, plain language
+    const char* cve;         // "" when not CVE-based
     AttackCategory category;
-    const char* requires;   // what the target/network must provide
-    bool default_attack;    // auto-deployed on link-up when true and nothing selected
+    const char* requires;    // what the target/network must provide
+    bool default_attack;     // auto-deployed on link-up when true and nothing selected
 };
 
 // Passed to Attack::run on the worker thread.

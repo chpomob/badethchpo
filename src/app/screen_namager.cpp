@@ -7,6 +7,7 @@
 #include "screen_manager.h"
 
 #include "attacks_screen.h"
+#include "detail_screen.h"
 #include "status_screen.h"
 
 namespace app {
@@ -53,18 +54,6 @@ void ScreenManager::start() {
                                                          nullptr);
 }
 
-void ScreenManager::show_apple_screen() {
-    load_screen(std::make_unique<screen::AttacksScreen>(view_model_, assets_));
-    loaded_page_ = model::AppPage::Apple;
-    has_loaded_page_ = true;
-}
-
-void ScreenManager::show_butter_screen() {
-    load_screen(std::make_unique<screen::StatusScreen>(view_model_, assets_));
-    loaded_page_ = model::AppPage::Butter;
-    has_loaded_page_ = true;
-}
-
 void ScreenManager::request_page(model::AppPage page) {
     requested_page_ = page;
 
@@ -82,12 +71,22 @@ void ScreenManager::flush_requested_page() {
         return;
     }
 
-    if (requested_page_ == model::AppPage::Butter) {
-        show_butter_screen();
-        return;
+    std::unique_ptr<screen::BaseScreen> next_screen;
+    switch (requested_page_) {
+        case model::AppPage::Detail:
+            next_screen = std::make_unique<screen::DetailScreen>(view_model_, assets_);
+            break;
+        case model::AppPage::Result:
+            next_screen = std::make_unique<screen::ResultScreen>(view_model_, assets_);
+            break;
+        case model::AppPage::Menu:
+        default:
+            next_screen = std::make_unique<screen::AttacksScreen>(view_model_, assets_);
+            break;
     }
-
-    show_apple_screen();
+    loaded_page_ = requested_page_;
+    has_loaded_page_ = true;
+    load_screen(std::move(next_screen));
 }
 
 lv_obj_t* ScreenManager::current_screen() const {

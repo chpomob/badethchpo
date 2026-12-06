@@ -27,6 +27,8 @@ namespace {
 AttackInfo make_info(const char* id,
                      const char* name,
                      const char* description,
+                     const char* impact,
+                     const char* detail,
                      const char* cve,
                      AttackCategory category,
                      const char* requires,
@@ -35,6 +37,8 @@ AttackInfo make_info(const char* id,
     info.id = id;
     info.name = name;
     info.description = description;
+    info.impact = impact;
+    info.detail = detail;
     info.cve = cve;
     info.category = category;
     info.requires = requires;
@@ -694,63 +698,85 @@ public:
 const AttackInfo& rogue_dhcp_info() {
     static const AttackInfo info = make_info(
         "rogue-dhcp", "Rogue DHCP + DNS",
-        "Serve DHCP/DNS: la cible nous prend comme passerelle et resolveur (MITM).",
+        "On devient la passerelle et le DNS de la cible.",
+        "Tout le trafic Internet de la cible traverse notre carte: on peut tout voir et tout modifier (MITM complet).",
+        "Quand la cible demande une adresse IP, on repond en lui donnant NOTRE passerelle et NOTRE DNS. "
+        "Elle navigue donc via nous sans s'en apercevoir. C'est l'attaque par defaut: elle marche sur "
+        "n'importe quel port switch non protege et en branchement direct.",
         "", AttackCategory::Infra,
-        "port switch non protege ou direct; raw socket (root)", true);
+        "port switch non protege ou cable direct; la cible doit prendre un bail DHCP", true);
     return info;
 }
 
 const AttackInfo& arp_spoof_info() {
     static const AttackInfo info = make_info(
-        "arp-spoof", "ARP impersonation",
-        "Repond a tout ARP request en claiming l'IP interrogee: on devient le MITM de tout IP du segment.",
+        "arp-spoof", "Usurpateur ARP",
+        "On se fait passer pour n'importe quelle IP du reseau.",
+        "La cible nous envoie son trafic en croyant parler a la vraie machine (gateway, serveur, impressions...).",
+        "Sur ce reseau, on repond a CHAQUE requete ARP en claiming l'IP interrogee. Les tables ARP des "
+        "cibles se mettent a jour toutes seules: on devient le point de passage de tout le segment.",
         "", AttackCategory::Infra,
-        "cibles IPv4 qui acceptent les reponses ARP non solicitees", false);
+        "cibles IPv4 qui acceptent les reponses ARP non sollicitees", false);
     return info;
 }
 
 const AttackInfo& dhcp_starve_info() {
     static const AttackInfo info = make_info(
-        "dhcp-starve", "DHCP starvation",
-        "Epuise le pool DHCP puis sert les clients orphelins; force le failover vers nous.",
+        "dhcp-starve", "Faim DHCP",
+        "On epuise le pool DHCP du serveur.",
+        "Quand la cible demande une IP, le serveur n'a plus rien a donner: c'est nous qui servons (et donc qui controlons).",
+        "On inonde le serveur DHCP de fausses demandes avec des adresses MAC aleatoires jusqu'a vider le "
+        "pool. Les nouveaux clients (dont la cible) doivent alors passer par nous.",
         "", AttackCategory::Infra,
-        "serveur DHCP avec pool limite; raw socket", false);
+        "serveur DHCP avec pool limite", false);
     return info;
 }
 
 const AttackInfo& ipv6_ra_info() {
     static const AttackInfo info = make_info(
-        "ipv6-ra", "IPv6 RA spoof",
-        "RA prioritaire + RDNSS: on vole la route par defaut IPv6 et le DNS silencieusement.",
+        "ipv6-ra", "Voleur de route IPv6",
+        "On vole silencieusement la route par defaut et le DNS IPv6.",
+        "Le trafic IPv6 de la cible passe par nous: meme sans switch protege, c'est souvent invisible.",
+        "On diffuse des annonces IPv6 (RA) avec une priorite maximale et notre serveur DNS (RDNSS). "
+        "Les cibles IPv6 nous choisissent comme passerelle par defaut sans alerte.",
         "", AttackCategory::Infra,
-        "IPv6 active sur le segment; raw socket", false);
+        "IPv6 active sur le segment", false);
     return info;
 }
 
 const AttackInfo& vlan_hop_info() {
     static const AttackInfo info = make_info(
-        "vlan-hop", "VLAN double-tag hop",
-        "Trames 802.1Q double-tag: sonde toutes les VLAN cibles depuis le VLAN natif.",
+        "vlan-hop", "Escapade VLAN",
+        "On atteint les autres VLAN du switch sans y etre autorise.",
+        "Depuis le VLAN natif, on atteignent les VLAN isoles de l'entreprise: le cloisonnement saute.",
+        "On envoie des trames avec DOUBLE etiquette 802.1Q: le switch lit la premiere, depose la deuxieme, "
+        "et la trame arrive dans le VLAN cible. On sonde toute la plage de VLAN.",
         "", AttackCategory::Infra,
-        "switch autorisant le double tagging; raw socket", false);
+        "switch autorisant le double tagging", false);
     return info;
 }
 
 const AttackInfo& stp_root_info() {
     static const AttackInfo info = make_info(
-        "stp-root", "STP root hijack",
-        "BPDUs prioritaires 0: on devient la racine STP et reecrivons le topology.",
+        "stp-root", "Roi du reseau (STP)",
+        "On devient la racine de l'arbre du switch.",
+        "Tout le trafic reseau est recalcule pour passer par nous: on controlle les chemins.",
+        "On envoie des BPDUs avec une priorite de 0 (superieure a tout switch). Le spanning-tree nous "
+        "elisent racine et recalcule tous les chemins autour de notre carte.",
         "", AttackCategory::Infra,
-        "reseau avec STP actif; raw socket", false);
+        "reseau avec STP actif", false);
     return info;
 }
 
 const AttackInfo& lldp_ghost_info() {
     static const AttackInfo info = make_info(
-        "lldp-ghost", "LLDP ghost neighbor",
-        "Se annonce comme voisin LLDP sur chaque switch atteint: inventaire infirme.",
+        "lldp-ghost", "Voisin fantome",
+        "On apparait comme voisin officiel des switchs.",
+        "Les inventaires reseau (LLDP/CDP) montrent notre carte comme un switch voisin: plus rien n'est secret.",
+        "On diffuse des annonces LLDP toutes les 30 s avec notre identite. Chaque switch qui nous entend "
+        "nous reference comme voisin dans sa base d'inventaire.",
         "", AttackCategory::Infra,
-        "switchs cibles avec LLDP; raw socket", false);
+        "switchs cibles avec LLDP active", false);
     return info;
 }
 

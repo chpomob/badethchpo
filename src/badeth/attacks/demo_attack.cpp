@@ -14,6 +14,9 @@ const AttackInfo& demo_attack_info() {
         constructed.id = "demo";
         constructed.name = "Demo sentinel";
         constructed.description = "Valide le moteur: heartbeat + etat du lien (pas une attaque)";
+        constructed.impact = "Montre que le moteur deploie et arrete les attaques correctement.";
+        constructed.detail = "Attaque de demonstration: un battement de coeur par seconde prouve que "
+                             "l'attaque tourne, et s'arrete proprement au debranchement.";
         constructed.cve = "";
         constructed.category = AttackCategory::Infra;
         constructed.requires = "aucune";

@@ -77,13 +77,18 @@ model::AppPage BaseViewModel::current_page() const {
     return model_.current_page();
 }
 
-void BaseViewModel::show_apple_page() {
-    model_.set_current_page(model::AppPage::Apple);
+void BaseViewModel::show_menu_page() {
+    model_.set_current_page(model::AppPage::Menu);
     publish_all();
 }
 
-void BaseViewModel::show_butter_page() {
-    model_.set_current_page(model::AppPage::Butter);
+void BaseViewModel::show_detail_page() {
+    model_.set_current_page(model::AppPage::Detail);
+    publish_all();
+}
+
+void BaseViewModel::show_result_page() {
+    model_.set_current_page(model::AppPage::Result);
     publish_all();
 }
 

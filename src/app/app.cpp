@@ -32,8 +32,8 @@
 namespace {
 
 // Desktop-only automation used for UI smoke tests and store screenshots:
-// BADETH_DEMO=1 ./badeth deploys the demo attack, screenshots both
-// pages, then quits.
+// BADETH_DEMO=1 ./badeth walks the menu, the detail page and the result
+// page, screenshotting each, then quits.
 struct DemoAutomation {
     viewmodel::BaseViewModel* view_model = nullptr;
     int step = 0;
@@ -45,21 +45,27 @@ void demo_step_cb(lv_timer_t* timer) {
         return;
     }
     switch (automation->step) {
-        case 0:
-            badeth::AttackEngine::instance().select_attack("demo");
-            badeth::AttackEngine::instance().toggle_deploy();
-            break;
-        case 1: {
+        case 0: {
             const auto result = platform::screenshot::capture_active_screen();
-            LOG_INFO("demo screenshot (attacks): {}", result.path);
+            LOG_INFO("demo screenshot (menu): {}", result.path);
             break;
         }
-        case 2:
-            automation->view_model->show_butter_page();
+        case 1:
+            badeth::AttackEngine::instance().select_attack("demo");
+            automation->view_model->show_detail_page();
             break;
-        case 3: {
+        case 2: {
             const auto result = platform::screenshot::capture_active_screen();
-            LOG_INFO("demo screenshot (status): {}", result.path);
+            LOG_INFO("demo screenshot (detail): {}", result.path);
+            break;
+        }
+        case 3:
+            automation->view_model->show_menu_page();
+            badeth::AttackEngine::instance().toggle_deploy();
+            break;
+        case 4: {
+            const auto result = platform::screenshot::capture_active_screen();
+            LOG_INFO("demo screenshot (result): {}", result.path);
             break;
         }
         default:
@@ -71,6 +77,36 @@ void demo_step_cb(lv_timer_t* timer) {
 
 } // namespace
 #endif
+
+namespace {
+
+// Jumps to the result page as soon as an attack starts deploying, so the
+// user always lands on "what is happening" after plugging or pressing 5.
+struct ResultAutoPilot {
+    viewmodel::BaseViewModel* view_model = nullptr;
+    std::string last_running_id;
+};
+
+void result_autopilot_cb(lv_timer_t* timer) {
+    auto* autopilot = static_cast<ResultAutoPilot*>(lv_timer_get_user_data(timer));
+    if (!autopilot) {
+        return;
+    }
+    const auto snapshot = badeth::AttackEngine::instance().snapshot();
+    if (!snapshot.running_id.empty()) {
+        if (snapshot.running_id != autopilot->last_running_id) {
+            autopilot->last_running_id = snapshot.running_id;
+            if (autopilot->view_model->current_page() != model::AppPage::Result) {
+                autopilot->view_model->show_result_page();
+            }
+        }
+    }
+    else {
+        autopilot->last_running_id.clear();
+    }
+}
+
+} // namespace
 
 #if !USE_DESKTOP
 #if APP_USE_DRM
@@ -215,14 +251,14 @@ private:
             return true;
         }
 
-        // Attack list navigation (attacks page only): z/c or left/right move
-        // the selection. On the status page those keys keep their nav meaning.
-        const bool on_attacks_page = view_model_.current_page() == model::AppPage::Apple;
-        if (on_attacks_page && !long_pressed && (key == 'z' || key == LV_KEY_LEFT)) {
+        // Attack list navigation (menu page): z/c or left/right move the
+        // selection. On other pages those keys keep their nav meaning.
+        const bool on_menu_page = view_model_.current_page() == model::AppPage::Menu;
+        if (on_menu_page && !long_pressed && (key == 'z' || key == LV_KEY_LEFT)) {
             badeth::AttackEngine::instance().move_selection(-1);
             return true;
         }
-        if (on_attacks_page && !long_pressed && (key == 'c' || key == LV_KEY_RIGHT)) {
+        if (on_menu_page && !long_pressed && (key == 'c' || key == LV_KEY_RIGHT)) {
             badeth::AttackEngine::instance().move_selection(1);
             return true;
         }
@@ -231,12 +267,23 @@ private:
             return true;
         }
 
-        const bool is_escape = key == LV_KEY_ESC;
-        const bool is_home_exit_key =
-            key == '4' &&
-            ((!long_pressed && view_model_.current_page() == model::AppPage::Apple) ||
-             (long_pressed && exit_key_pressed_ == key));
-        if (!is_escape && !is_home_exit_key) {
+        // ESC on detail/result goes back to the menu.
+        if (!long_pressed && key == LV_KEY_ESC &&
+            view_model_.current_page() != model::AppPage::Menu) {
+            view_model_.show_menu_page();
+            return true;
+        }
+
+        // 'a' toggles auto-deploy from anywhere.
+        if (!long_pressed && key == 'a') {
+            auto& engine = badeth::AttackEngine::instance();
+            engine.set_auto_deploy(!engine.auto_deploy());
+            return true;
+        }
+
+        // Exit: short-press arms, long-press confirms (works on any page).
+        const bool is_exit_key = key == LV_KEY_ESC || key == '4';
+        if (!is_exit_key && !(long_pressed && exit_key_pressed_ == key)) {
             return false;
         }
 
@@ -248,13 +295,11 @@ private:
         }
         else {
             exit_key_pressed_ = key;
-            exit_armed_ = view_model_.current_page() == model::AppPage::Apple;
-            if (exit_armed_) {
-                toast_->show_persistent_highlighted("Hold ",
-                                                    "ESC",
-                                                    " to exit",
-                                                    view::widgets::ToastTone::Warning);
-            }
+            exit_armed_ = true;
+            toast_->show_persistent_highlighted("Hold ",
+                                                "ESC",
+                                                " to exit",
+                                                view::widgets::ToastTone::Warning);
         }
         return true;
     }
@@ -266,9 +311,6 @@ private:
 
         if (exit_armed_) {
             toast_->hide();
-        } else if (key == LV_KEY_ESC &&
-                   view_model_.current_page() == model::AppPage::Butter) {
-            view_model_.show_apple_page();
         }
         exit_key_pressed_ = 0;
         exit_armed_ = false;
@@ -393,6 +435,10 @@ int Application::run() {
         },
         nullptr);
 
+    // Land the user on the result page whenever an attack starts.
+    ResultAutoPilot result_autopilot{&view_model, {}};
+    auto* autopilot_timer = lv_timer_create(result_autopilot_cb, 300, &result_autopilot);
+
     DarkModePersistence dark_mode_persistence{user_config_path, view_model.is_dark_mode()};
     auto* dark_mode_observer = lv_subject_add_observer(view_model.dark_mode_subject(),
                                                         persist_dark_mode_observer,
@@ -423,6 +469,10 @@ int Application::run() {
     }
 
     link_monitor.stop();
+
+    if (autopilot_timer) {
+        lv_timer_del(autopilot_timer);
+    }
 
     if (quit_observer) {
         lv_observer_remove(quit_observer);

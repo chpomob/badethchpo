@@ -115,6 +115,7 @@ void NavBar::create_shortcut_hints() {
         auto* label = lv_label_create(item);
         lv_label_set_text(label, shortcut.action);
         lv_obj_set_style_text_font(label, text_font, 0);
+        shortcut_action_labels_[index] = label;
         reactive::bind_theme(label, view_model_.dark_mode_subject(), reactive::ThemeRole::Text);
     }
 }
@@ -143,38 +144,66 @@ void NavBar::create_icon_buttons() {
 }
 
 void NavBar::update_icon_buttons() {
-    const bool is_butter_page = view_model_.current_page() == model::AppPage::Butter;
+    const auto page = view_model_.current_page();
+    const bool is_menu_page = page == model::AppPage::Menu;
+    const bool is_result_page = page == model::AppPage::Result;
     const bool is_dark_mode = view_model_.is_dark_mode();
     const auto colors = view::palette(is_dark_mode);
     const char* theme_icon = is_dark_mode ? ICON_SUN : ICON_MOON;
-    /* nav bar icons showed on the attacks screen */
-    const std::array<IconSpec, 5> apple_icons = {{
+
+    // One consistent button layout: quit | launch | theme | (detail) | next.
+    std::array<IconSpec, 5> icons = {{
         {ICON_SIGN_OUT, request_quit_cb},
         {ICON_PLUS, deploy_attack_cb},
         {theme_icon, toggle_theme_cb},
-        {ICON_INFO, show_info_cb},
+        {is_menu_page ? ICON_INFO : "", is_menu_page ? show_info_cb : nullptr},
         {ICON_SQUARE_ARROW_RIGHT, toggle_page_cb},
     }};
-    /* Button 1 toggles auto-deploy on the status screen. */
-    const std::array<IconSpec, 5> butter_icons = {{
-        {"", nullptr},
-        {ICON_PLUS, toggle_auto_deploy_cb},
-        {"", nullptr},
-        {"", nullptr},
-        {"", toggle_page_cb},
-    }};
+    if (is_result_page) {
+        // Launch is meaningless while already on the result page.
+        icons[1] = {"", nullptr};
+    }
 
-    platform::set_nav_shortcut_mode(is_butter_page);
-    for (auto* key_label : shortcut_key_labels_) {
-        if (key_label) {
-            lv_obj_set_style_text_color(key_label, colors.primary, 0);
+    // Per-page key legend.
+    std::array<ShortcutSpec, 3> shortcuts;
+    if (is_menu_page) {
+        shortcuts = {{
+            {"Z/C", "Choisir"},
+            {"5", "Lancer"},
+            {"8", "Details"},
+        }};
+    }
+    else if (page == model::AppPage::Detail) {
+        shortcuts = {{
+            {"5", "Lancer"},
+            {"8", "Resultat"},
+            {"ESC", "Retour"},
+        }};
+    }
+    else {
+        shortcuts = {{
+            {"A", "Auto"},
+            {"8", "Menu"},
+            {"ESC", "Retour"},
+        }};
+    }
+    for (size_t index = 0; index < shortcut_key_labels_.size(); ++index) {
+        if (shortcut_key_labels_[index]) {
+            lv_label_set_text(shortcut_key_labels_[index], shortcuts[index].key);
+            lv_obj_set_style_text_color(shortcut_key_labels_[index], colors.primary, 0);
+        }
+        if (shortcut_action_labels_[index]) {
+            lv_label_set_text(shortcut_action_labels_[index], shortcuts[index].action);
         }
     }
+
+    // The global handler consumes ESC/z/c; nav keys only need the plain
+    // 4-8 mapping on every page now.
+    platform::set_nav_shortcut_mode(false);
     if (shortcut_bar_) {
         lv_obj_remove_flag(shortcut_bar_, LV_OBJ_FLAG_HIDDEN);
     }
 
-    const auto& icons = is_butter_page ? butter_icons : apple_icons;
     for (size_t i = 0; i < icon_buttons_.size(); ++i) {
         auto& button = icon_buttons_[i];
         if (!button) {
@@ -183,7 +212,7 @@ void NavBar::update_icon_buttons() {
 
         button->set_text(icons[i].text);
         if (button->root()) {
-            if (is_butter_page) {
+            if (icons[i].text[0] == '\0') {
                 lv_obj_add_flag(button->root(), LV_OBJ_FLAG_HIDDEN);
             }
             else {

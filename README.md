@@ -13,7 +13,7 @@ installable sur le CardputerZero (Linux, Raspberry Pi CM0).
 
 ```bash
 # depuis le CardputerZero (ou via scp + ssh)
-sudo dpkg -i BadEth_1.0.0_rev1_arm64.deb
+sudo dpkg -i BadEth_1.1.0_rev1_arm64.deb
 sudo systemctl enable --now badeth
 ```
 
@@ -23,19 +23,29 @@ rien de plus à configurer.
 
 ## Utilisation
 
+L'app a 3 écrans simples, dans cet ordre : **Attaques → Détail → Résultat**.
+
 | Touche | Action |
 |--------|--------|
-| `Z` / `C` ou ← / → | Changer d'attaque dans la liste |
-| `5` (ou Entrée) | Déployer / arrêter l'attaque sélectionnée |
-| `8` | Page statut + logs (et retour) |
+| `Z` / `C` ou ← / → | Choisir une attaque (écran Attaques) |
+| `5` (ou Entrée) | Lancer / arrêter l'attaque |
+| `8` ou `→` | Écran suivant (Attaques → Détail → Résultat → Attaques) |
+| `ESC` | Retour (Détail/Résultat → Attaques) |
+| `A` | Activer/couper le déploiement automatique |
 | `6` | Thème clair / sombre |
 | `FN` + `H` | Aide |
 | `FN` + `J` | Capture d'écran |
 | maintien `ESC` / `4` | Quitter |
 
-Au branchement du câble (link-up), l'attaque sélectionnée se déploie
-automatiquement (auto-deploy activé par défaut, interruptible avec `5`
-sur la page statut). Au débranchement, elle s'arrête proprement.
+**Déroulement typique** : vous branchez le câble RJ45 → le statut passe
+au vert (« Lien: branché ») → l'attaque sélectionnée se déploie toute
+seule → l'app vous amène automatiquement sur l'écran **Résultat** : gros
+statut coloré (EN COURS / EN ATTENTE / CÂBLE DÉBRANCHÉ), rappel de
+l'impact de l'attaque, bilan chiffré et derniers événements. Vous
+débranchez → l'attaque s'arrête proprement.
+
+L'écran **Détail** explique chaque attaque en langage simple : ce qu'elle
+fait, son impact, ce dont la cible a besoin, et la CVE concernée.
 
 ## Les attaques
 
@@ -110,7 +120,8 @@ cmake --build --preset linux-x86-64-rel
 ./build/linux-x86-64/Release/badeth_frames_tests   # builders de trames
 sudo ./build/linux-x86-64/Release/badeth_l2_smoke_tests  # handshake DHCP + ARP (CAP_NET_RAW)
 ./build/linux-x86-64/Release/badeth_cve_smoke_tests      # regreSSHion sur le /24 local
-BADETH_DEMO=1 ./build/linux-x86-64/Release/badeth       # démo + screenshots UI
+./build/linux-x86-64/Release/badeth_result_summary_tests # résumé lisible des résultats
+BADETH_DEMO=1 ./build/linux-x86-64/Release/badeth       # démo + screenshots UI (menu/detail/resultat)
 ```
 
 ## Architecture

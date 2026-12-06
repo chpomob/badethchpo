@@ -38,7 +38,17 @@ void BaseModel::set_current_page(AppPage page) {
 }
 
 void BaseModel::toggle_page() {
-    current_page_ = current_page_ == AppPage::Apple ? AppPage::Butter : AppPage::Apple;
+    switch (current_page_) {
+        case AppPage::Menu:
+            current_page_ = AppPage::Detail;
+            break;
+        case AppPage::Detail:
+            current_page_ = AppPage::Result;
+            break;
+        default:
+            current_page_ = AppPage::Menu;
+            break;
+    }
 }
 
 } // namespace model

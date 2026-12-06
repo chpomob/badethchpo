@@ -6,7 +6,7 @@
 
 cmake_minimum_required(VERSION 3.31)
 
-project(badeth VERSION 1.0.0 LANGUAGES C CXX)
+project(badeth VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -495,9 +495,17 @@ if(BADETH_BUILD_TESTS)
             logger
     )
 
+    add_executable(badeth_result_summary_tests
+        tests/test_result_summary.cpp
+    )
+    target_link_libraries(badeth_result_summary_tests
+        PRIVATE
+            badeth_lib
+    )
+
     # Keep asserts alive even in Release builds.
     foreach(test_target badeth_engine_tests badeth_frames_tests badeth_l2_smoke_tests
-                         badeth_cve_smoke_tests)
+                         badeth_cve_smoke_tests badeth_result_summary_tests)
         target_compile_options(${test_target} PRIVATE -UNDEBUG)
     endforeach()
 
@@ -505,6 +513,7 @@ if(BADETH_BUILD_TESTS)
     add_test(NAME badeth_engine_tests COMMAND badeth_engine_tests)
     add_test(NAME badeth_frames_tests COMMAND badeth_frames_tests)
     add_test(NAME badeth_cve_smoke_tests COMMAND badeth_cve_smoke_tests)
+    add_test(NAME badeth_result_summary_tests COMMAND badeth_result_summary_tests)
     # Requires CAP_NET_RAW: run with `unshare -rn` on the CI/dev machine.
     add_test(NAME badeth_l2_smoke_tests
              COMMAND ${CMAKE_COMMAND} -E env badeth_l2_smoke=1 $<TARGET_FILE:badeth_l2_smoke_tests>)

@@ -27,6 +27,8 @@ namespace {
 AttackInfo make_info(const char* id,
                      const char* name,
                      const char* description,
+                     const char* impact,
+                     const char* detail,
                      const char* cve,
                      AttackCategory category,
                      const char* requires,
@@ -35,6 +37,8 @@ AttackInfo make_info(const char* id,
     info.id = id;
     info.name = name;
     info.description = description;
+    info.impact = impact;
+    info.detail = detail;
     info.cve = cve;
     info.category = category;
     info.requires = requires;
@@ -623,7 +627,11 @@ public:
 const AttackInfo& regresshion_info() {
     static const AttackInfo info = make_info(
         "regresshion", "regreSSHion",
-        "Scan :22, banniere OpenSSH, verdict CVE-2024-6387 (8.5p1-9.7p1, glibc).",
+        "Trouve les serveurs SSH vulnerables du reseau.",
+        "On detecte les serveurs SSH ages (OpenSSH 8.5 a 9.7): ce sont les portes entrees preferees des attaquants.",
+        "On scanne le reseau local, on lit la banniere SSH de chaque serveur et on verdict: "
+        "vulnerable (8.5p1-9.7p1 sur glibc) ou non. CVE-2024-6387, la faille qui rouvrait la porte "
+        "fermee depuis 2006.",
         "CVE-2024-6387", AttackCategory::Cve,
         "serveurs SSH OpenSSH 8.5p1-9.7p1 sur glibc", false);
     return info;
@@ -632,7 +640,10 @@ const AttackInfo& regresshion_info() {
 const AttackInfo& citrix_bleed_info() {
     static const AttackInfo info = make_info(
         "citrix-bleed", "Citrix Bleed",
-        "Host header 24K sur /oauth/idp/... : fuite du token de session NetScaler.",
+        "On vole les jetons de session des passerelles Citrix.",
+        "Acces aux sessions utilisateur sans mot de passe: on continue la session volee meme apres changement de mot de passe.",
+        "Une requete avec un enorme en-tete Host force NetScaler a deverser sa memoire: les jetons de "
+        "session (cookies NSC_) y figurent. Avec le jeton, on reprend la session a la place de l'utilisateur.",
         "CVE-2023-4966", AttackCategory::Cve,
         "Citrix ADC/Gateway (NetScaler) non patche", false);
     return info;
@@ -641,18 +652,24 @@ const AttackInfo& citrix_bleed_info() {
 const AttackInfo& citrixbleed2_info() {
     static const AttackInfo info = make_info(
         "citrixbleed2", "CitrixBleed 2",
-        "Host header 24K sur /nf/auth/startwebview.do : fuite memoire OOB NetScaler.",
+        "Fuite memoire NetScaler: bien au-dela des jetons de session.",
+        "Meme attaque que Citrix Bleed mais la fuite expose plus de donnees memoire (donc plus d'infos sensibles).",
+        "Le correctif de Citrix Bleed 2 etait inefficace: la meme technique (Host enorme sur "
+        "/nf/auth/startwebview.do) deverse toujours la memoire. CVE-2025-5777.",
         "CVE-2025-5777", AttackCategory::Cve,
-        "Citrix ADC/Gateway 13.x/14.x non patche", false);
+        "Citrix ADC/Gateway 13.x/14.x non patches", false);
     return info;
 }
 
 const AttackInfo& palo_alto_info() {
     static const AttackInfo info = make_info(
-        "palo-alto-3400", "Palo Alto CVE-2024-3400",
-        "Injection SESSID -> creation de fichier verifye sur GlobalProtect.",
+        "palo-alto-3400", "Palo Alto 3400",
+        "On prouve qu'on execute des commandes sur le firewall.",
+        "Les firewalls Palo Alto GlobalProtect non patches acceptent nos commandes: preuve par creation de fichier.",
+        "On injecte une commande via le cookie SESSID: le firewall cree un fichier a l'endroit de notre "
+        "choix. On le recuperne ensuite par HTTP: s'il existe, l'injection a fonctionne. CVE-2024-3400.",
         "CVE-2024-3400", AttackCategory::Cve,
-        "PAN-OS GlobalProtect non patche", false);
+        "PAN-OS GlobalProtect non patches", false);
     return info;
 }
 

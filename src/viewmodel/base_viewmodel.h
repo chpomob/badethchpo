@@ -35,8 +35,9 @@ public:
     void toggle_dark_mode();
 
     model::AppPage current_page() const;
-    void show_apple_page();
-    void show_butter_page();
+    void show_menu_page();
+    void show_detail_page();
+    void show_result_page();
     void toggle_page();
     void increment_counter();
     void decrement_counter();
