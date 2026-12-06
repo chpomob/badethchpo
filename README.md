@@ -9,6 +9,28 @@ Construit avec le template officiel d'application CardputerZero
 (C++17 / LVGL / CMake), croisé en aarch64 et emballé en `.deb`
 installable sur le CardputerZero (Linux, Raspberry Pi CM0).
 
+## Positionnement : audit white hat, pas arsenique
+
+BadEth est présenté et utilisé comme un **outil d'audit réseau** :
+on le branche sur un segment qu'on possède ou qu'on est autorisé à
+auditer, et il pose des diagnostics — est-ce que mon DHCP distribue bien
+*ma* passerelle ? est-ce que mon firewall filtre vraiment ? est-ce que mes
+serveurs web sont à jour ?
+
+- **Public visé** : propriétaires de réseau, admins système/réseau,
+  apprentis sécurité. Le vocabulaire « attaque » désigne des *techniques
+  d'audit standard* (DHCP rogue, ARP spoof, etc.), pas une intention de
+  casser.
+- **Périmètre** : BadEth n'agit que sur le segment où il est branché.
+  Règle : auditez ce qui vous appartient ou ce que vous êtes autorisé à
+  auditer. Voir [`DISCLAIMER.md`](DISCLAIMER.md) (EN/FR) pour la
+  positionnement complète, la provenance des exploits et la
+  responsabilité.
+- **Exploits sur mesure** : tout est écrit de zéro d'après les advisories
+  publiques (NVD) et les mécanismes des PoC publiés — aucun code
+  constructeur copié. Les CVE et plages de versions sont des faits.
+- **Aucune donnée ne sort du segment** : pas de télémétrie, pas de compte.
+
 ## Installation sur le CardputerZero
 
 ```bash
