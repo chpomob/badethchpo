@@ -4,20 +4,9 @@
 
 #include "cve_attacks.h"
 
+#include "http_probe.h"
 #include "logger.h"
 #include "raw_socket.h"
-
-#include <openssl/ssl.h>
-#include <openssl/err.h>
-
-#include <arpa/inet.h>
-#include <fcntl.h>
-#include <ifaddrs.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-#include <poll.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <cctype>
@@ -27,9 +16,12 @@
 #include <random>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 
 namespace badeth {
+using namespace probes;
+
 namespace {
 
 AttackInfo make_info(const char* id,
@@ -587,7 +579,7 @@ public:
         int confirmed = 0;
         const auto probe = [&](int port, bool tls, const std::string& host) {
             char name_buffer[24];
-            std::snprintf(name_buffer, sizeof(name_buffer), "badeth%08x.txt", rng());
+            std::snprintf(name_buffer, sizeof(name_buffer), "badeth%08x.txt", static_cast<unsigned>(rng()));
             const std::string file_name = name_buffer;
 
             // Step 1: create a file through the SESSID path traversal.

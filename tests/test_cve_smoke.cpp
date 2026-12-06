@@ -75,6 +75,26 @@ int main(int argc, char** argv) {
         assert(contains(logs, "regreSSHion: scanning"));
         assert(contains(logs, "done,"));
     }
+
+    // 3) The 2026-wave attacks must run to completion on lo (no HTTP server
+    //    there, so they report zero hosts — the point is a clean run).
+    for (const char* id : {"php2shell", "nginx-h2"}) {
+        const auto logs = run_attack_for(id, "lo", 8000);
+        for (const auto& line : logs) {
+            std::printf("[%s] %s\n", id, line.c_str());
+        }
+        assert(contains(logs, "done,"));
+    }
+
+    // 4) Combo chain: positioning + probes + conntrack, must start and log.
+    {
+        const auto logs = run_attack_for("combo-full-chain", "lo", 12000);
+        for (const auto& line : logs) {
+            std::printf("[combo] %s\n", line.c_str());
+        }
+        assert(contains(logs, "combo: positioning"));
+        assert(contains(logs, "combo: step regresshion"));
+    }
     std::puts("test_cve_smoke: OK");
     return 0;
 }

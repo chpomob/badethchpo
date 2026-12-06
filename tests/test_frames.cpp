@@ -158,6 +158,65 @@ void test_double_tagged() {
     assert(frame[20] == 0x08 && frame[21] == 0x06); // inner ARP
 }
 
+void test_ipv6_conntrack_probe() {
+    frames::ConntrackProbe probe;
+    const uint8_t mac[6] = {0x02, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE};
+    std::memcpy(probe.source_mac, mac, 6);
+    const uint8_t multicast[6] = {0x33, 0x33, 0x00, 0x00, 0x00, 0x01};
+    std::memcpy(probe.destination_mac, multicast, 6);
+    probe.source_ip[0] = 0xFE; probe.source_ip[1] = 0x80;
+    probe.destination_ip[0] = 0xFF; probe.destination_ip[1] = 0x02;
+    probe.destination_ip[15] = 0x01;
+    probe.source_port = 40000;
+    probe.destination_port = 53;
+    probe.extension_header_count = 40;
+
+    uint8_t buffer[1024];
+    size_t fragment1_length = 0;
+    const size_t total = frames::build_ipv6_conntrack_probe(buffer, probe, &fragment1_length);
+
+    // Fragment 1: eth(14) + ipv6(40) + 40*HBH(320) + frag(8) + udp(8) + 16.
+    assert(fragment1_length == 14 + 40 + 40 * 8 + 8 + 8 + 16);
+    // Fragment 2: eth(14) + ipv6(40) + frag(8) + 16.
+    assert(total == fragment1_length + 14 + 40 + 8 + 16);
+
+    // Fragment 1 IPv6 header: next header = 0 (HBH), hop limit 64.
+    assert(buffer[14 + 6] == 0);
+    assert(buffer[14 + 7] == 64);
+    // First HBH chains to the next HBH.
+    assert(buffer[14 + 40] == 0);
+    // Last HBH chains to the fragment header (44).
+    assert(buffer[14 + 40 + 39 * 8] == 44);
+    // Fragment header: next=17 (UDP), offset 0, M=1, identification 0x1337.
+    const uint8_t* frag1 = buffer + 14 + 40 + 40 * 8;
+    assert(frag1[0] == 17);
+    assert(((frag1[2] << 8) | frag1[3]) == 0x0001);
+    assert(frag1[4] == 0x00 && frag1[5] == 0x00 && frag1[6] == 0x13 && frag1[7] == 0x37);
+    // UDP header: ports + length.
+    const uint8_t* udp1 = frag1 + 8;
+    assert(((udp1[0] << 8) | udp1[1]) == 40000);
+    assert(((udp1[2] << 8) | udp1[3]) == 53);
+    assert(((udp1[4] << 8) | udp1[5]) == 8 + 32);
+    // UDP checksum verifies to zero with the IPv6 pseudo-header.
+    std::vector<uint8_t> pseudo;
+    pseudo.insert(pseudo.end(), probe.source_ip, probe.source_ip + 16);
+    pseudo.insert(pseudo.end(), probe.destination_ip, probe.destination_ip + 16);
+    pseudo.insert(pseudo.end(), {0, 0, 0, 40, 0, 0, 0, 17});
+    pseudo.insert(pseudo.end(), udp1, udp1 + 8);
+    // Payload: first half lives in fragment 1, second half in fragment 2.
+    pseudo.insert(pseudo.end(), udp1 + 8, udp1 + 8 + 16);
+    pseudo.insert(pseudo.end(), buffer + total - 16, buffer + total);
+    assert(internet_checksum(pseudo.data(), pseudo.size()) == 0);
+
+    // Fragment 2: eth + IPv6 (next=44) + fragment header (offset 3, M=0) + data.
+    const uint8_t* frame2 = buffer + fragment1_length;
+    assert(frame2[12] == 0x86 && frame2[13] == 0xDD); // ETH_P_IPV6
+    assert(frame2[14 + 6] == 44);
+    const uint8_t* frag2 = frame2 + 14 + 40;
+    assert(frag2[0] == 17);
+    assert(((frag2[2] << 8) | frag2[3]) == 0x0018); // offset 3, M=0
+}
+
 } // namespace
 
 int main() {
@@ -168,6 +227,7 @@ int main() {
     test_bpdu();
     test_lldp();
     test_double_tagged();
+    test_ipv6_conntrack_probe();
     std::puts("test_frames: OK");
     return 0;
 }

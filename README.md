@@ -51,7 +51,7 @@ sur la page statut). Au débranchement, elle s'arrête proprement.
 | `stp-root` | STP root hijack : BPDUs priorité 0, on devient la racine STP | reseau avec STP actif |
 | `lldp-ghost` | LLDP ghost neighbor : voisin fantôme dans l'inventaire des switchs | switchs avec LLDP |
 
-### Récentes, basées sur des CVE (2023-2025, vérifiées contre leurs PoC publics)
+### Récentes, basées sur des CVE (2023-2026, vérifiées contre NVD et leurs PoC publics)
 
 Chaque attaque balaie d'abord le /24 local en parallèle, ne tire que sur
 les hôtes qui répondent, et journalise son verdict.
@@ -62,6 +62,23 @@ les hôtes qui répondent, et journalise son verdict.
 | `citrix-bleed` | CVE-2023-4966 | Citrix ADC/Gateway (NetScaler) | Host header 24 Kio sur `/oauth/idp/.well-known/openid-configuration` → fuite mémoire + cookie de session |
 | `citrixbleed2` | CVE-2025-5777 | NetScaler ADC/Gateway 13.x/14.x | Host header 24 Kio sur `/nf/auth/startwebview.do` → dump mémoire OOB, cookies `NSC_*` |
 | `palo-alto-3400` | CVE-2024-3400 | PAN-OS GlobalProtect | injection SESSID → création d'un fichier vérifiée par GET (200/403 = vulnérable) |
+
+### Vague 2026 : CVE découvertes par des IA
+
+| Id | CVE | Cible | Verdict fonctionnel |
+|----|-----|-------|---------------------|
+| `nginx-h2` | CVE-2026-123633 + CVE-2026-123007 | NGINX OSS < 1.30.7 avec HTTP/2 (trouvées par des modèles GPT en ~90 min, CVSS 9.2) | verdict version + trigger réel : preface h2 + SETTINGS, flood de WINDOW_UPDATE au-delà du seuil 2³¹-1, observation du crash/reset/GOAWAY du worker |
+| `php2shell` | CVE-2026-109618 + CVE-2026-109619 | PHP < 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12 (découverte par IA, exploitée in the wild avant divulgation) | verdict `X-Powered-By: PHP/x.y.z` + POST stress (les bugs étant dépendants de l'état mémoire, le verdict version est le signal) |
+| `ipv6-conntrack` | CVE-2026-139281 | Linux avec netfilter/conntrack (bug de 21 ans, déc. 2026) | envoie des paquets IPv6 fragmentés avec 40 en-têtes HBH : conntrack enregistre le mauvais flux, le firewall stateful laisse passer |
+
+### Combos
+
+| Id | Composition | Usage |
+|----|-------------|-------|
+| `combo-full-chain` | rogue DHCP+DNS (positionnement, arrière-plan) + les 6 probes CVE en séquence + ipv6-conntrack en continu | positionner → détecter → exploiter en une seule attaque. L'in-the-wild confirme ce schéma : PHP2Shell + Fragnesia enchaînés pour rooter un firewall (oct. 2026) |
+
+Note : la faille UEFI de 18 ans découverte par Google+Anthropic (déc. 2026,
+bypass Secure Boot) est firmware, pas réseau — hors périmètre BadEth.
 
 Pas d'attaque poubelle : chaque module déclare ses prérequis
 (`AttackInfo::requires`) et son verdict est conditionné à une détection
@@ -107,7 +124,9 @@ src/badeth/
     raw_socket.h      # AF_PACKET minimal + checksums + helpers iproute2
     frames.cpp        # builders purs : ARP, DHCP, RA, BPDU, LLDP, double-tag 802.1Q
     l2_attacks.cpp    # 7 attaques infrastructure
-    cve_attacks.cpp   # 4 attaques CVE + client HTTP/TLS minimal (OpenSSL 3)
+    cve_attacks.cpp   # 4 attaques CVE 2023-2025
+    ai_attacks_2026.cpp # 3 attaques CVE 2026 (IA) + combo full-chain
+    http_probe.h      # helpers partagés: sweep /24 parallèle, client HTTP/TLS
     demo_attack.cpp   # démo moteur
 src/view/screens/     # UI LVGL : liste d'attaques, statut + logs
 src/app/app.cpp       # wiring : link monitor -> moteur, clavier global

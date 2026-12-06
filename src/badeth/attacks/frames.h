@@ -85,6 +85,31 @@ struct LldpAdvertisement {
 size_t build_lldp(uint8_t* out, const LldpAdvertisement& advertisement);
 
 // ---------------------------------------------------------------------------
+// IPv6 conntrack probe (CVE-2026-139281): fragmented IPv6 packet with a long
+// extension-header chain. Conntrack reassembly mis-records the flow, letting
+// crafted traffic pass stateful firewall rules.
+// ---------------------------------------------------------------------------
+struct ConntrackProbe {
+    uint8_t source_mac[6] = {0};
+    uint8_t destination_mac[6] = {0};
+    uint8_t source_ip[16] = {0};
+    uint8_t destination_ip[16] = {0};
+    uint32_t identification = 0x1337;
+    uint16_t source_port = 40000;
+    uint16_t destination_port = 53; // port conntrack will record
+    int extension_header_count = 40; // pushes the reasm position past 255
+};
+
+// Builds BOTH wire fragments into `out` (fragment 1 then fragment 2, separated
+// by a 2-byte gap marker is NOT used: returns total length; fragment 2 starts
+// right after fragment 1). Each fragment is a complete ethernet frame.
+// Callers send [out, out+fragment1_length) then [out+fragment1_length, out+total).
+// fragment1_length is written to *fragment1_length.
+size_t build_ipv6_conntrack_probe(uint8_t* out,
+                                  const ConntrackProbe& probe,
+                                  size_t* fragment1_length);
+
+// ---------------------------------------------------------------------------
 // Double-tagged 802.1Q frame (VLAN hopping): outer tag + inner tag + payload.
 // ---------------------------------------------------------------------------
 size_t build_double_tagged(uint8_t* out,

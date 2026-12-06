@@ -7,6 +7,7 @@
 #include <chrono>
 #include <thread>
 
+#include "attacks/ai_attacks_2026.h"
 #include "attacks/cve_attacks.h"
 #include "attacks/demo_attack.h"
 #include "attacks/l2_attacks.h"
@@ -45,6 +46,9 @@ const std::vector<AttackEntry>& registry() {
             merged.push_back(entry);
         }
         for (const auto& entry : cve_attack_entries()) {
+            merged.push_back(entry);
+        }
+        for (const auto& entry : ai_attack_entries()) {
             merged.push_back(entry);
         }
         merged.push_back(AttackEntry{demo_attack_info(), &create_demo_attack});

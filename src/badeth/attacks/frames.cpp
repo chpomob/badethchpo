@@ -261,6 +261,101 @@ size_t build_lldp(uint8_t* out, const LldpAdvertisement& advertisement) {
     return offset;
 }
 
+size_t build_ipv6_conntrack_probe(uint8_t* out,
+                                  const ConntrackProbe& probe,
+                                  size_t* fragment1_length) {
+    // Payload carried after the UDP header of fragment 1.
+    uint8_t payload[32];
+    for (size_t i = 0; i < sizeof(payload); ++i) {
+        payload[i] = static_cast<uint8_t>(0xA0 + (i & 0x0F));
+    }
+
+    const int extensions = probe.extension_header_count < 1 ? 1 : probe.extension_header_count;
+    // Fragment 1: ethernet + IPv6 + K*HBH + fragment header + UDP + payload/2.
+    const size_t fragment1_size =
+        14 + 40 + extensions * 8 + 8 + 8 + sizeof(payload) / 2;
+    // Fragment 2: ethernet + IPv6 + fragment header + payload/2.
+    const size_t fragment2_size = 14 + 40 + 8 + sizeof(payload) / 2;
+
+    auto write_ipv6_header = [&](uint8_t* header, uint16_t payload_length, uint8_t next_header) {
+        header[0] = 0x60;
+        header[1] = 0;
+        write_u16(header + 2, 0); // flow label
+        write_u16(header + 4, payload_length);
+        header[6] = next_header;
+        header[7] = 64; // hop limit
+        std::memcpy(header + 8, probe.source_ip, 16);
+        std::memcpy(header + 24, probe.destination_ip, 16);
+    };
+
+    auto write_fragment_header = [&](uint8_t* fragment_header, uint8_t next_header,
+                                     uint16_t offset_m_flag, uint32_t identification) {
+        fragment_header[0] = next_header;
+        fragment_header[1] = 0;
+        write_u16(fragment_header + 2, offset_m_flag);
+        write_u32(fragment_header + 4, identification);
+    };
+
+    // ---- Fragment 1 ----
+    uint8_t* frame1 = out;
+    build_ethernet_header(frame1, probe.destination_mac, probe.source_mac, ETH_P_IPV6);
+    // Payload length counts everything after the IPv6 header.
+    const uint16_t fragment1_payload_length =
+        static_cast<uint16_t>(extensions * 8 + 8 + 8 + sizeof(payload) / 2);
+    write_ipv6_header(frame1 + 14, fragment1_payload_length, 0); // next: HBH
+
+    uint8_t* extension = frame1 + 14 + 40;
+    for (int i = 0; i < extensions; ++i) {
+        // Hop-by-Hop: next header = another HBH, or the fragment header on the
+        // last one. HdrExtLen 0 = 8-byte base, zeros act as Pad1 options.
+        extension[0] = (i + 1 < extensions) ? 0 : 44;
+        extension[1] = 0;
+        std::memset(extension + 2, 0, 6);
+        extension += 8;
+    }
+
+    // First fragment: offset 0, More fragments = 1.
+    write_fragment_header(extension, 17, 0x0001, probe.identification);
+    extension += 8;
+
+    // UDP header. Checksum computed over the whole datagram (pseudo-header +
+    // UDP header + full payload) as required for fragmented IPv6 UDP.
+    const uint16_t udp_length = static_cast<uint16_t>(8 + sizeof(payload));
+    write_u16(extension + 0, probe.source_port);
+    write_u16(extension + 2, probe.destination_port);
+    write_u16(extension + 4, udp_length);
+    write_u16(extension + 6, 0); // checksum patched below
+    std::memcpy(extension + 8, payload, sizeof(payload) / 2);
+
+    const uint8_t* udp_start = extension;
+    std::vector<uint8_t> checksum_buffer;
+    checksum_buffer.reserve(40 + 8 + sizeof(payload));
+    checksum_buffer.insert(checksum_buffer.end(), probe.source_ip, probe.source_ip + 16);
+    checksum_buffer.insert(checksum_buffer.end(), probe.destination_ip, probe.destination_ip + 16);
+    // Pseudo-header: upper-layer length (BE), 3 zeros, next header.
+    const uint32_t udp_length_be = htonl(static_cast<uint32_t>(udp_length));
+    checksum_buffer.insert(checksum_buffer.end(), reinterpret_cast<const uint8_t*>(&udp_length_be),
+                           reinterpret_cast<const uint8_t*>(&udp_length_be) + 4);
+    checksum_buffer.insert(checksum_buffer.end(), {0, 0, 0, 17});
+    // UDP header (checksum field still zero) + full payload.
+    checksum_buffer.insert(checksum_buffer.end(), udp_start, udp_start + 8);
+    checksum_buffer.insert(checksum_buffer.end(), payload, payload + sizeof(payload));
+    const uint16_t checksum = internet_checksum(checksum_buffer.data(), checksum_buffer.size());
+    write_u16(const_cast<uint8_t*>(udp_start) + 6, checksum);
+
+    // ---- Fragment 2 ----
+    uint8_t* frame2 = out + fragment1_size;
+    build_ethernet_header(frame2, probe.destination_mac, probe.source_mac, ETH_P_IPV6);
+    const uint16_t fragment2_payload_length = static_cast<uint16_t>(8 + sizeof(payload) / 2);
+    write_ipv6_header(frame2 + 14, fragment2_payload_length, 44); // next: fragment
+    // Offset in 8-byte units: UDP header (8) + first payload half (16) = 24 -> 3.
+    write_fragment_header(frame2 + 54, 17, 0x0018, probe.identification); // offset 3, M=0
+    std::memcpy(frame2 + 62, payload + sizeof(payload) / 2, sizeof(payload) / 2);
+
+    *fragment1_length = fragment1_size;
+    return fragment1_size + fragment2_size;
+}
+
 size_t build_double_tagged(uint8_t* out,
                            const uint8_t destination[6],
                            const uint8_t source[6],
