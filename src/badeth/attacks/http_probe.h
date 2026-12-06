@@ -289,7 +289,9 @@ inline HttpResponse http_request(const std::string& host,
 
 // Finds a header value (case-insensitive name) in raw response headers.
 inline std::string find_header(const std::string& headers, const std::string& name) {
-    const std::string lower_name = name;
+    std::string lower_name = name;
+    std::transform(lower_name.begin(), lower_name.end(), lower_name.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     size_t position = 0;
     while (position <= headers.size()) {
         const size_t line_end = headers.find('\n', position);

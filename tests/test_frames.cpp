@@ -6,6 +6,7 @@
  */
 
 #include "attacks/frames.h"
+#include "attacks/http_probe.h"
 #include "attacks/raw_socket.h"
 
 #include <cassert>
@@ -217,10 +218,23 @@ void test_ipv6_conntrack_probe() {
     assert(((frag2[2] << 8) | frag2[3]) == 0x0018); // offset 3, M=0
 }
 
+void test_find_header() {
+    const std::string headers =
+        "HTTP/1.1 200 OK\r\n"
+        "Server: nginx/1.28.1\r\n"
+        "X-Powered-By: PHP/8.3.14\r\n"
+        "Content-Length: 0\r\n";
+    assert(probes::find_header(headers, "Server") == "nginx/1.28.1");
+    assert(probes::find_header(headers, "server") == "nginx/1.28.1");
+    assert(probes::find_header(headers, "X-POWERED-BY") == "PHP/8.3.14");
+    assert(probes::find_header(headers, "Missing").empty());
+}
+
 } // namespace
 
 int main() {
     test_checksum();
+    test_find_header();
     test_arp_roundtrip();
     test_dhcp_roundtrip();
     test_router_advertisement();

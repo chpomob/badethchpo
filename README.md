@@ -71,7 +71,7 @@ its impact, what the target needs, and the related CVE.
 
 | Id | Attack | Preconditions to be useful |
 |----|--------|----------------------------|
-| `rogue-dhcp` | **Rogue DHCP + DNS** (default): the target takes us as gateway and resolver → full MITM | unprotected switch port or direct connection; the target must request a DHCP lease |
+| `rogue-dhcp` | **Rogue DHCP + DNS** (default): the target takes us as gateway and resolver → real MITM (we forward + NAT in switch mode; blackhole on a direct connection with no uplink) | unprotected switch port or direct connection; the target must request a DHCP lease |
 | `arp-spoof` | ARP impersonation: answers every ARP request claiming the queried IP | IPv4 targets accepting unsolicited ARP replies |
 | `dhcp-starve` | DHCP starvation: exhausts the pool, then serves the orphans | DHCP server with a limited pool |
 | `ipv6-ra` | IPv6 RA spoof: priority RA + RDNSS, steals the IPv6 default route | IPv6 active on the segment |

@@ -119,9 +119,50 @@ void test_rogue_dhcp_handshake(const std::string& interface_name) {
     }
     assert(saw_offer && "rogue dhcp did not answer the DHCPDISCOVER");
 
+    // The DNS responder must answer an A query (it used to deadlock on a
+    // blocking MSG_PEEK re-read after consuming the first query).
+    {
+        const int dns_fd = ::socket(AF_INET, SOCK_DGRAM, 0);
+        assert(dns_fd >= 0);
+        timeval dns_timeout{3, 0};
+        ::setsockopt(dns_fd, SOL_SOCKET, SO_RCVTIMEO, &dns_timeout, sizeof(dns_timeout));
+
+        // Minimal A query for example.com.
+        std::vector<uint8_t> query;
+        const uint16_t query_id = 0xABCD;
+        query.push_back(static_cast<uint8_t>(query_id >> 8));
+        query.push_back(static_cast<uint8_t>(query_id & 0xFF));
+        query.insert(query.end(), {0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00});
+        query.insert(query.end(), {7});
+        query.insert(query.end(), {'e', 'x', 'a', 'm', 'p', 'l', 'e'});
+        query.push_back(3);
+        query.insert(query.end(), {'c', 'o', 'm'});
+        query.push_back(0);
+        query.insert(query.end(), {0x00, 0x01, 0x00, 0x01}); // QTYPE A, QCLASS IN
+
+        sockaddr_in dns_server{};
+        dns_server.sin_family = AF_INET;
+        dns_server.sin_port = htons(53);
+        dns_server.sin_addr.s_addr = inet_addr("10.42.0.1");
+        assert(::sendto(dns_fd, query.data(), query.size(), 0,
+                        reinterpret_cast<sockaddr*>(&dns_server), sizeof(dns_server)) > 0);
+
+        std::vector<uint8_t> reply(512);
+        const ssize_t reply_length = ::recv(dns_fd, reply.data(), reply.size(), 0);
+        assert(reply_length > 12 && "dns responder did not answer");
+        // QR set, QDCOUNT 1, ANCOUNT 1.
+        assert((reply[2] & 0x80) != 0);
+        assert(((reply[6] << 8) | reply[7]) == 1);
+        // Answer IP must be 10.42.0.1 (last 4 bytes of the record).
+        const size_t answer_ip_offset = static_cast<size_t>(reply_length) - 4;
+        assert(reply[answer_ip_offset] == 10 && reply[answer_ip_offset + 1] == 42 &&
+               reply[answer_ip_offset + 2] == 0 && reply[answer_ip_offset + 3] == 1);
+        ::close(dns_fd);
+    }
+
     cancelled = true;
     worker.join();
-    std::puts("rogue-dhcp handshake: OK");
+    std::puts("rogue-dhcp handshake + dns: OK");
 }
 
 void test_arp_spoof_reply(const std::string& interface_name) {
