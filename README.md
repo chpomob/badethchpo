@@ -1,0 +1,128 @@
+# BadEth — BadUSB sur Ethernet pour CardputerZero
+
+BadEth est un implant Ethernet, à l'image d'un BadUSB mais sur le réseau.
+On branche le câble RJ45 du **M5Stack CardputerZero** et l'attaque choisie
+se déploie automatiquement. On peut aussi choisir l'attaque au clavier,
+l'arrêter, et suivre son statut et ses logs en direct sur l'écran.
+
+Construit avec le template officiel d'application CardputerZero
+(C++17 / LVGL / CMake), croisé en aarch64 et emballé en `.deb`
+installable sur le CardputerZero (Linux, Raspberry Pi CM0).
+
+## Installation sur le CardputerZero
+
+```bash
+# depuis le CardputerZero (ou via scp + ssh)
+sudo dpkg -i BadEth_1.0.0_rev1_arm64.deb
+sudo systemctl enable --now badeth
+```
+
+Le paquet installe `/usr/bin/badeth`, un service systemd et les assets.
+Les attaques couche 2 utilisent des raw sockets : le service tourne en root,
+rien de plus à configurer.
+
+## Utilisation
+
+| Touche | Action |
+|--------|--------|
+| `Z` / `C` ou ← / → | Changer d'attaque dans la liste |
+| `5` (ou Entrée) | Déployer / arrêter l'attaque sélectionnée |
+| `8` | Page statut + logs (et retour) |
+| `6` | Thème clair / sombre |
+| `FN` + `H` | Aide |
+| `FN` + `J` | Capture d'écran |
+| maintien `ESC` / `4` | Quitter |
+
+Au branchement du câble (link-up), l'attaque sélectionnée se déploie
+automatiquement (auto-deploy activé par défaut, interruptible avec `5`
+sur la page statut). Au débranchement, elle s'arrête proprement.
+
+## Les attaques
+
+### Infrastructure couche 2 (marchent sur n'importe quel segment non protégé)
+
+| Id | Attaque | Prérequis pour être utile |
+|----|---------|---------------------------|
+| `rogue-dhcp` | **Rogue DHCP + DNS** (défaut) : la cible nous prend comme passerelle et résolveur → MITM complet | port switch non protégé ou branchement direct ; la cible doit prendre un bail DHCP |
+| `arp-spoof` | ARP impersonation : répond à toute requête ARP en claiming l'IP interrogée | cibles IPv4 acceptant les réponses ARP non sollicitées |
+| `dhcp-starve` | DHCP starvation : épuise le pool puis sert les orphelins | serveur DHCP à pool limité |
+| `ipv6-ra` | IPv6 RA spoof : RA prioritaire + RDNSS, vole la route par défaut IPv6 | IPv6 active sur le segment |
+| `vlan-hop` | VLAN double-tag hop : sonde toutes les VLAN depuis le VLAN natif | switch autorisant le double tagging |
+| `stp-root` | STP root hijack : BPDUs priorité 0, on devient la racine STP | reseau avec STP actif |
+| `lldp-ghost` | LLDP ghost neighbor : voisin fantôme dans l'inventaire des switchs | switchs avec LLDP |
+
+### Récentes, basées sur des CVE (2023-2025, vérifiées contre leurs PoC publics)
+
+Chaque attaque balaie d'abord le /24 local en parallèle, ne tire que sur
+les hôtes qui répondent, et journalise son verdict.
+
+| Id | CVE | Cible | Verdict fonctionnel |
+|----|-----|-------|---------------------|
+| `regresshion` | CVE-2024-6387 | OpenSSH 8.5p1–9.7p1 sur glibc | bannière SSH + analyse de version (l'RCE complet demande 60–8192 s de timing, irréaliste en continu sur CM0 : détection + verdict) |
+| `citrix-bleed` | CVE-2023-4966 | Citrix ADC/Gateway (NetScaler) | Host header 24 Kio sur `/oauth/idp/.well-known/openid-configuration` → fuite mémoire + cookie de session |
+| `citrixbleed2` | CVE-2025-5777 | NetScaler ADC/Gateway 13.x/14.x | Host header 24 Kio sur `/nf/auth/startwebview.do` → dump mémoire OOB, cookies `NSC_*` |
+| `palo-alto-3400` | CVE-2024-3400 | PAN-OS GlobalProtect | injection SESSID → création d'un fichier vérifiée par GET (200/403 = vulnérable) |
+
+Pas d'attaque poubelle : chaque module déclare ses prérequis
+(`AttackInfo::requires`) et son verdict est conditionné à une détection
+réelle (bannière, code HTTP, contenu du dump).
+
+## Build
+
+Outillage sans sudo (venv pip + toolchain Bootlin) :
+
+```bash
+python3 -m venv .tools-venv && .tools-venv/bin/pip install cmake ninja
+# toolchain aarch64 (GCC >= 14 requis : les en-têtes du BSP sont glibc 2.41/GCC 14)
+# https://toolchains.bootlin.com/downloads/releases/toolchains/aarch64/tarballs/
+export PATH=$HOME/xyrion/tools/aarch64--glibc--stable-2026.08-1/bin:$HOME/xyrion/.tools-venv/bin:$PATH
+
+cmake --workflow --preset cp0-cross-package   # -> dist/BadEth_1.0.0_rev1_arm64.deb
+```
+
+Le sysroot BSP (sdk_bsp v0.0.4) est téléchargé automatiquement par le
+toolchain file au premier configure.
+
+### Tests et simulateur desktop
+
+```bash
+cmake --preset linux-x86-64 -DBADETH_BUILD_TESTS=ON \
+  -DCMAKE_PREFIX_PATH="<freetype-local/usr>;<fmt-local>"
+cmake --build --preset linux-x86-64-rel
+./build/linux-x86-64/Release/badeth_engine_tests   # logique moteur
+./build/linux-x86-64/Release/badeth_frames_tests   # builders de trames
+sudo ./build/linux-x86-64/Release/badeth_l2_smoke_tests  # handshake DHCP + ARP (CAP_NET_RAW)
+./build/linux-x86-64/Release/badeth_cve_smoke_tests      # regreSSHion sur le /24 local
+BADETH_DEMO=1 ./build/linux-x86-64/Release/badeth       # démo + screenshots UI
+```
+
+## Architecture
+
+```
+src/badeth/
+  attack.h            # framework : AttackInfo, Attack, AttackContext, registre
+  attack_engine.cpp   # moteur : auto-déploiement au link-up, thread worker, log ring
+  link_monitor.cpp    # poll /sys/class/net (500 ms), détection eth*/end*
+  attacks/
+    raw_socket.h      # AF_PACKET minimal + checksums + helpers iproute2
+    frames.cpp        # builders purs : ARP, DHCP, RA, BPDU, LLDP, double-tag 802.1Q
+    l2_attacks.cpp    # 7 attaques infrastructure
+    cve_attacks.cpp   # 4 attaques CVE + client HTTP/TLS minimal (OpenSSL 3)
+    demo_attack.cpp   # démo moteur
+src/view/screens/     # UI LVGL : liste d'attaques, statut + logs
+src/app/app.cpp       # wiring : link monitor -> moteur, clavier global
+tests/                # engine, frames, smoke L2 (sudo), smoke CVE
+```
+
+## Limites connues
+
+- regreSSHion : détection + verdict (l'RCE timing est irréaliste sur CM0).
+- Le balayage CVE couvre le /24 de l'interface ; en branchement direct sans
+  serveur DHCP, la cible peut ne pas avoir d'IPv4 (utiliser `rogue-dhcp`).
+- Les attaques couche 2 exigent CAP_NET_RAW (service systemd en root : OK).
+- Test on-device à faire : `sudo dpkg -i` + branchement RJ45 sur un switch
+  ou un PC, vérifier le déploiement auto et les logs.
+
+## Licence
+
+MIT (le template d'origine CardputerZero/M5Stack est aussi MIT).

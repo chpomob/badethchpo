@@ -1,0 +1,33 @@
+{
+  "app_name": "BadEth",
+  "package_name": "badeth",
+  "version": "1.0.0",
+  "description": "BadUSB over Ethernet for CardputerZero: plug the RJ45 cable, pick an attack, it deploys automatically.",
+
+  "store": {
+    "summary": "BadUSB sur Ethernet: branchez le RJ45, choisissez une attaque, elle se deploie automatiquement.",
+    "description": "BadEth transforme le port Ethernet du CardputerZero en implant, a la maniere d'un BadUSB. Au branchement du cable, l'attaque selectionnee se deploye automatiquement (MITM rogue DHCP+DNS par defaut). 12 attaques selectionnables au clavier: 7 attaques infrastructure couche 2 (rogue DHCP+DNS, ARP impersonation, DHCP starvation, IPv6 RA spoof, VLAN double-tag hop, STP root hijack, LLDP ghost) et 4 attaques basees sur des CVE recentes verifiees contre leurs PoC publics (regreSSHion CVE-2024-6387, Citrix Bleed CVE-2023-4966, CitrixBleed 2 CVE-2025-5777, Palo Alto GlobalProtect CVE-2024-3400). Chaque attaque affiche son statut et ses logs en direct sur l'ecran.",
+    "categories": ["Tools", "Developer"],
+    "screenshots": [
+      "assets/images/badeth_attacks.png",
+      "assets/images/badeth_status.png"
+    ],
+    "icon": "assets/images/badeth_icon.png",
+    "license": "MIT",
+    "source_repo": "https://github.com/chpo/xyrion-badeth",
+    "author": {
+      "github": "chpo",
+      "display_name": "chpo"
+    },
+    "share_code": "BETH",
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": true,
+      "additional_hardware": false,
+      "background_service": true,
+      "external_display": false
+    }
+  }
+}
