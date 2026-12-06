@@ -9,7 +9,7 @@ Construit avec le template officiel d'application CardputerZero
 (C++17 / LVGL / CMake), croisé en aarch64 et emballé en `.deb`
 installable sur le CardputerZero (Linux, Raspberry Pi CM0).
 
-## Positionnement : audit white hat, pas arsenique
+## Positionnement : audit white hat
 
 BadEthChpo est présenté et utilisé comme un **outil d'audit réseau** :
 on le branche sur un segment qu'on possède ou qu'on est autorisé à
@@ -175,7 +175,7 @@ tests/                # engine, frames, smoke L2 (sudo), smoke CVE
 - Test on-device à faire : `sudo dpkg -i` + branchement RJ45 sur un switch
   ou un PC, vérifier le déploiement auto et les logs.
 
-## Publication (et « pas d'avocats demain »)
+## Licence et publication
 
 BadEthChpo est sous **WTFPL v2** (les portions template M5Stack gardent leur notice MIT, reproduite dans THIRD-PARTY-LICENSES.md). La publication ne pose pas de problème si les points
 suivants sont respectés — l'inventaire complet est dans
@@ -194,7 +194,7 @@ suivants sont respectés — l'inventaire complet est dans
 
 ```bash
 # 1. le dépôt doit être PUBLIC sur GitHub (czdev s'en sert comme source)
-git remote add origin git@github.com:<votre-compte>/badeth.git && git push -u origin main
+git remote add origin git@github.com:<votre-compte>/badethchpo.git && git push -u origin main
 
 # 2. outil officiel M5Stack
 git clone https://github.com/CardputerZero/CardputerZero-AppBuilder
