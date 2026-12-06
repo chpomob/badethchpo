@@ -16,7 +16,7 @@
       "assets/images/badeth_result.png"
     ],
     "icon": "assets/images/badeth_icon.png",
-    "license": "MIT",
+    "license": "WTFPL",
     "source_repo": "https://github.com/chpomob/badeth",
     "author": {
       "github": "chpomob",

@@ -29,7 +29,8 @@ identifiers and version ranges are facts, not expressions.
 
 ### Liability
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND (MIT). The
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT ANY WARRANTY (WTFPL v2 — literally,
+you just do what you want to, warranty included is zero). The
 author assumes no liability for damages resulting from the use of BadEth on
 networks where the operator lacked authorization, or from probes fired at
 production services. Recommended practice: run the CVE probes on maintenance
@@ -73,7 +74,8 @@ et plages de versions sont des faits, non des expressions.
 
 ### Responsabilité
 
-LE LOGICIEL EST FOURNI « EN L'ÉTAT », SANS GARANTIE D'AUCUNE SORTE (MIT).
+LE LOGICIEL EST FOURNI « EN L'ÉTAT », SANS GARANTIE D'AUCUNE SORTE (WTFPL v2 —
+littéralement : vous faites ce que vous voulez, garantie comprise à zéro).
 L'auteur ne peut être tenu responsable des dommages résultant de l'usage de
 BadEth sur un réseau où l'opérateur manquait d'autorisation, ni de sondes
 tirées sur des services en production. Bonne pratique : tirer les sondes CVE

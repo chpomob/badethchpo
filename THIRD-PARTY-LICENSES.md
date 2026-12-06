@@ -1,6 +1,8 @@
 # Third-party licenses & attributions
 
-BadEth est distribué sous licence MIT (voir `LICENSE`). Ce fichier inventorie
+BadEth est distribué sous licence **WTFPL v2** (voir `LICENSE`). Les portions
+dérivées du template M5Stack restent sous leur notice MIT d'origine, reproduite
+ci-dessous. Ce fichier inventorie
 tous les éléments tiers inclus ou liés, afin que la publication (dépôt Git,
 `.deb`, AppStore CardputerZero) n'ait aucune dette d'attribution cachée.
 
@@ -8,7 +10,29 @@ tous les éléments tiers inclus ou liés, afin que la publication (dépôt Git,
 
 | Composant | Licence | Usage dans BadEth |
 |-----------|---------|-------------------|
-| [CardputerZero Template](https://github.com/CardputerZero/Template) (M5Stack CardputerZero Community) | MIT — « Copyright (c) 2026 M5Stack CardputerZero Community » | Squelette de l'application : structure MVVM/LVGL, CMake, toolchain, packaging. La notice MIT d'origine est préservée dans `LICENSE`. |
+| [CardputerZero Template](https://github.com/CardputerZero/Template) (M5Stack CardputerZero Community) | MIT (notice ci-dessous) | Squelette de l'application : structure MVVM/LVGL, CMake, toolchain, packaging. |
+
+**Notice MIT du template (préservée conformément à la licence) :**
+
+> Copyright (c) 2026 M5Stack CardputerZero Community
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in
+> all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+> THE SOFTWARE.
 | [LVGL](https://github.com/lvgl/lvgl) | MIT | Framework UI (récupéré au build via CMake FetchContent, non embarqué dans le `.deb`). |
 | [fmt](https://github.com/fmtlib/fmt) | MIT | Formatage de logs (récupéré au build, non embarqué). |
 | [OpenSSL](https://www.openssl.org/) 3 | OpenSSL License (compatible Apache 2.0) | Lié dynamiquement pour les sondes HTTPS (ALPN h2, TLS SNI). Fourni par le runtime CardputerZero (`libssl3t64`), pas embarqué. |
@@ -55,5 +79,5 @@ les hôtes du /24 de l'interface Ethernet.
 - Le paquet est publié via `czdev publish` (dépôt GitHub public requis).
 - Le nom de paquet (`badeth`) est attribué au premier publicant (modèle
   first-come, first-served) : publier tôt protège le nom.
-- `store.license` = `MIT` (SPDX valide), `store.share_code` doit être unique
+- `store.license` = `WTFPL` (SPDX valide), `store.share_code` doit être unique
   dans le store.

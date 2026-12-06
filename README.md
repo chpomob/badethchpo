@@ -175,12 +175,9 @@ tests/                # engine, frames, smoke L2 (sudo), smoke CVE
 - Test on-device à faire : `sudo dpkg -i` + branchement RJ45 sur un switch
   ou un PC, vérifier le déploiement auto et les logs.
 
-## Licence
-
-MIT (le template d'origine CardputerZero/M5Stack est aussi MIT).
 ## Publication (et « pas d'avocats demain »)
 
-BadEth est sous **MIT**. La publication ne pose pas de problème si les points
+BadEth est sous **WTFPL v2** (les portions template M5Stack gardent leur notice MIT, reproduite dans THIRD-PARTY-LICENSES.md). La publication ne pose pas de problème si les points
 suivants sont respectés — l'inventaire complet est dans
 [`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md) :
 
@@ -213,3 +210,12 @@ cd CardputerZero-AppBuilder && ./czdev login   # OAuth GitHub (une fois)
 Le nom de paquet (`badeth`) est attribué au **premier publicant** : publier tôt
 protège le nom. Installation côté utilisateur : `sudo dpkg -i` du `.deb`, ou
 depuis l'AppStore une fois la PR mergée.
+
+## Licence
+
+**WTFPL v2** — voir [`LICENSE`](LICENSE). Les portions dérivées du template
+M5Stack CardputerZero gardent leur notice MIT d'origine (reproduite dans
+[`THIRD-PARTY-LICENSES.md`](THIRD-PARTY-LICENSES.md)), et la police Phosphor
+sa notice MIT (`assets/fonts/LICENSE.txt`) — c'est tout ce que ces licences
+exigent. Voir aussi [`DISCLAIMER.md`](DISCLAIMER.md) pour le positionnement
+et la responsabilité.
